@@ -47,9 +47,17 @@ their own `notes` documents (see
 ## Deploying to Vercel
 
 ```bash
-npx vercel login   # once
-npx vercel --prod  # deploy
+npx vercel login    # once
+npx vercel          # preview deployment (unique URL each time)
+npx vercel --prod   # production deploy
 ```
+
+Production: https://russ-site-2026.vercel.app
+
+Deploys are manual only — the GitHub repo is intentionally not
+connected to Vercel, so pushes do not trigger builds. The project link
+lives in `.vercel/project.json` (committed; contains only project/org
+IDs, no secrets).
 
 **Firebase Auth authorized domains:** sign-in only works on domains
 listed in the Firebase Console under *Authentication → Settings →

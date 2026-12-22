@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "kill-port": "npx --yes kill-port 3000"
   },
   "dependencies": {
     "firebase": "^13.5.1",

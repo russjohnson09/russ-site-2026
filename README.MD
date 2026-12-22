@@ -64,3 +64,10 @@ you must add your `*.vercel.app` domain there or sign-in fails with
 - Note listing filters by `userId` in the query (required by the
   security rules) and sorts client-side to avoid a composite index.
 - No delete command (the Rust app doesn't implement one either).
+
+
+
+
+https://russ-site-2026.vercel.app/
+Valid Configuration
+russjohnson09.com

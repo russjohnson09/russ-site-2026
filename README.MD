@@ -44,6 +44,19 @@ Firestore security rules must allow the signed-in user to read/write
 their own `notes` documents (see
 `godot-tetris/infrastructure_as_code/firebase/firestore.rules`).
 
+## Deploying to Vercel
+
+```bash
+npx vercel login   # once
+npx vercel --prod  # deploy
+```
+
+**Firebase Auth authorized domains:** sign-in only works on domains
+listed in the Firebase Console under *Authentication → Settings →
+Authorized domains*. `localhost` is allowed by default; after deploying
+you must add your `*.vercel.app` domain there or sign-in fails with
+`auth/unauthorized-domain`.
+
 ## Differences from the Rust implementation
 
 - Uses the Firebase JS SDK instead of raw Firestore/Identity Toolkit

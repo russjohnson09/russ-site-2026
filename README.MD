@@ -1,9 +1,9 @@
-# Note Taker (Next.js)
+# Personal site (Next.js)
 
-Vercel + Next.js port of the Rust note-taking app at
-`/c/Users/russj/dev/godot-tetris/rust/firebase/note_taker`.
-
-Firebase for login. Firestore for storage.
+- `/` — landing page linking to the resume (Google Doc)
+- `/apps/notes` — note-taking app: Next.js port of the Rust app at
+  `/c/Users/russj/dev/godot-tetris/rust/firebase/note_taker`.
+  Firebase for login. Firestore for storage.
 
 ## Firebase config
 
@@ -69,5 +69,5 @@ you must add your `*.vercel.app` domain there or sign-in fails with
 
 
 https://russ-site-2026.vercel.app/
-Valid Configuration
+
 russjohnson09.com

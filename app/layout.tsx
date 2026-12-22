@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Note Taker",
-  description: "Firestore-backed notes with Firebase Auth (Next.js port of the Rust note_taker app)",
+  title: "Russell Johnson",
+  description: "Personal site",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

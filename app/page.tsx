@@ -1,531 +1,203 @@
-"use client";
+const RESUME_URL =
+  "https://docs.google.com/document/d/1bJp4ZHz4Vj4l6VHJkdm5MBvmL3kXULOExgIcIjsssB4/edit?usp=drive_link";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  EmailAuthProvider,
-  linkWithCredential,
-  onIdTokenChanged,
-  signInAnonymously,
-  signInWithEmailAndPassword,
-  signOut,
-  createUserWithEmailAndPassword,
-  type User,
-} from "firebase/auth";
-import {
-  createNote,
-  getNote,
-  listNotes,
-  updateNote,
-  type Note,
-} from "@/lib/notes";
-import { getFirebaseAuth, getFirebaseFirestore } from "@/lib/firebase";
+const SKILLS = [
+  "Node.js", "PHP", "SQL", "NoSQL", "HTML", "CSS", "JavaScript", "SASS",
+  "Bootstrap", "React", "Python", "AWS", "SQS", "S3", "Redis", "MongoDB",
+  "C++", "Java", "Django", "Laravel", "Figma", "Jenkins", "CI/CD",
+  "Kubernetes", "DynamoDB", "CloudFront",
+];
 
-const MAX_LOG_LINES = 6;
-/// Rotate the ID token once it has less than this long to live —
-/// same 15-minute margin as the Rust GUI.
-const REFRESH_MARGIN_MS = 15 * 60 * 1000;
-
-function formatDateTime(ms: number | null | undefined): string {
-  if (!ms) return "—";
-  return new Date(ms).toLocaleString();
+interface Job {
+  title: string;
+  company: string;
+  location: string;
+  dates: string;
+  description?: string;
+  bullets: string[];
 }
+
+const JOBS: Job[] = [
+  {
+    title: "Senior Software Engineer",
+    company: "Credibly",
+    location: "Southfield, MI",
+    dates: "2025 – Present",
+    description:
+      "Credibly offers small business loans and has a large Python codebase for its various microservices tied together by one very large API and a legacy PHP application. MySQL and DynamoDB as the primary data stores during the loan approval process. React frontends are used for most new UI work but the legacy PHP UI is still maintained.",
+    bullets: [
+      "Moved EC2 deploys to Amazon's Kubernetes solution EKS, and moved parts of the codebase off unsupported versions of Python and Ubuntu to versions that receive security updates.",
+      "Created more accurate testing environments and added OpenTelemetry instrumentation to current APIs, which helped uncover bugs and make the overall system more robust.",
+      "Main work with Python has been improving and adding new third-party API integrations, such as MoneyThumb for bank statement processing and Incode and Persona for identity verification.",
+    ],
+  },
+  {
+    title: "Senior Software Engineer",
+    company: "ICF",
+    location: "Remote — Farmington Hills, MI",
+    dates: "2021 – 2025",
+    bullets: [
+      "Led a team of 4 other developers to maintain and provide enhancements for the Medicare patient assessment processing portal on iQIES.",
+      "Frontend uses React and MobX; the API / SQS consumers use Node.js, TypeScript, and PostgreSQL.",
+    ],
+  },
+  {
+    title: "Senior Software Engineer",
+    company: "Merkle P&LS",
+    location: "Southfield, MI",
+    dates: "2020 – 2021",
+    bullets: [
+      "Created temporary promotional websites for Starbucks, Mondelez, Acuvue, and other brands.",
+      "Frontend used Vue.js; backend used Node.js and in some cases Perl.",
+    ],
+  },
+  {
+    title: "Node.js Developer",
+    company: "Livio",
+    location: "Royal Oak, MI",
+    dates: "2019 – 2020",
+    bullets: [
+      "Maintained an API used by Ford and other car manufacturers using the SmartDeviceLink / FordSync infotainment system.",
+      "The API controls permissions given to apps that come preinstalled on the device; written in Node.js and PostgreSQL.",
+      "Also worked on a Django CMS for signup forms for the SmartDeviceLink Consortium.",
+    ],
+  },
+  {
+    title: "Web Developer",
+    company: "Latcha+Associates",
+    location: "Farmington Hills, MI",
+    dates: "2017 – 2019",
+    bullets: [
+      "Migrated a PHP-based website where Audi dealerships could purchase marketing materials and send emails and mailers to one using Node.js and Angular, able to support the needs of Volkswagen as well.",
+    ],
+  },
+  {
+    title: "Web Developer",
+    company: "Zeamster",
+    location: "Farmington Hills, MI",
+    dates: "2015 – 2017",
+    bullets: [
+      "Supported a credit card processing API using YII2/PHP.",
+    ],
+  },
+  {
+    title: "Web Developer",
+    company: "Interserv",
+    location: "Farmington Hills, MI",
+    dates: "2014 – 2015",
+    bullets: [
+      "Worked on a Laravel-based web application selling Blue Cross Blue Shield plans to small businesses.",
+    ],
+  },
+  {
+    title: "Developer",
+    company: "Epic",
+    location: "Madison, WI",
+    dates: "2013 – 2014",
+    bullets: [
+      "Developed new dental estimate features for the EPIC payment processing tools written in Visual Basic 6.",
+    ],
+  },
+];
 
 export default function Home() {
-  const [user, setUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [tokenExpiresAt, setTokenExpiresAt] = useState<number | null>(null);
-  // `now` starts at 0 and is filled in by the ticker below — reading
-  // Date.now() during render breaks prerendering under cacheComponents.
-  const [now, setNow] = useState(0);
-
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [selectedNote, setSelectedNote] = useState<Note | null>(null);
-  const [editContent, setEditContent] = useState("");
-  const [newNoteId, setNewNoteId] = useState("");
-  const [newNoteContent, setNewNoteContent] = useState("");
-
-  const [log, setLog] = useState<string[]>([]);
-  const [busy, setBusy] = useState<string | null>(null);
-  const refreshRequested = useRef(false);
-
-  const addLog = useCallback((message: string) => {
-    setLog((lines) => [...lines, message].slice(-MAX_LOG_LINES));
-  }, []);
-
-  const refreshTokenInfo = useCallback(async (u: User) => {
-    try {
-      const result = await u.getIdTokenResult();
-      setTokenExpiresAt(Date.parse(result.expirationTime));
-    } catch {
-      setTokenExpiresAt(null);
-    }
-  }, []);
-
-  // Auth state + ID-token expiry tracking. onIdTokenChanged fires on
-  // sign-in/out and whenever the SDK rotates the token.
-  useEffect(() => {
-    const auth = getFirebaseAuth();
-    const unsub = onIdTokenChanged(auth, (u) => {
-      setUser(u);
-      setAuthReady(true);
-      if (u) {
-        void refreshTokenInfo(u);
-      } else {
-        setTokenExpiresAt(null);
-        setNotes([]);
-        setSelectedNote(null);
-      }
-    });
-    return unsub;
-  }, [refreshTokenInfo]);
-
-  // 1s tick for the countdown display.
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    const first = setTimeout(tick, 0);
-    const id = setInterval(tick, 1000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(id);
-    };
-  }, []);
-
-  // Auto-rotate the ID token 15 minutes before expiry (the Firebase
-  // SDK also refreshes on its own; this mirrors the Rust GUI's timer).
-  useEffect(() => {
-    if (!user || tokenExpiresAt === null || refreshRequested.current) return;
-    const remaining = tokenExpiresAt - now;
-    if (remaining > 0 && remaining <= REFRESH_MARGIN_MS) {
-      refreshRequested.current = true;
-      void user
-        .getIdToken(true)
-        .then(() => refreshTokenInfo(user))
-        .catch(() => setTokenExpiresAt(null))
-        .finally(() => {
-          refreshRequested.current = false;
-        });
-    }
-  }, [user, tokenExpiresAt, now, refreshTokenInfo]);
-
-  const loadNotes = useCallback(async () => {
-    if (!user) return;
-    try {
-      const db = getFirebaseFirestore();
-      const loaded = await listNotes(db, user.uid);
-      setNotes(loaded);
-      addLog(`${loaded.length} note${loaded.length === 1 ? "" : "s"} loaded`);
-    } catch (error) {
-      addLog(`could not load notes: ${errorMessage(error)}`);
-    }
-  }, [user, addLog]);
-
-  // Load notes whenever the signed-in user changes. Deferred a tick so
-  // the state updates land after the render that subscribed us here.
-  useEffect(() => {
-    if (!user) return;
-    const id = setTimeout(() => void loadNotes(), 0);
-    return () => clearTimeout(id);
-  }, [user, loadNotes]);
-
-  async function runAuth(label: string, action: () => Promise<unknown>) {
-    setBusy("auth");
-    addLog(label);
-    try {
-      await action();
-      addLog("signed in");
-    } catch (error) {
-      addLog(`sign-in failed: ${errorMessage(error)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  const trimmedEmail = email.trim();
-  const trimmedPassword = password;
-  const credentialsReady = trimmedEmail.length > 0 && trimmedPassword.length > 0;
-  const isAnonymous = user !== null && user.isAnonymous;
-
-  async function handleSelectNote(id: string) {
-    try {
-      const note = await getNote(getFirebaseFirestore(), id);
-      setSelectedNote(note);
-      setEditContent(note?.content ?? "");
-    } catch (error) {
-      addLog(`could not load note: ${errorMessage(error)}`);
-    }
-  }
-
-  async function handleCreateNote() {
-    if (!user) return;
-    setBusy("create");
-    addLog(`creating note #${newNoteId.trim()}…`);
-    try {
-      const note = await createNote(
-        getFirebaseFirestore(),
-        user.uid,
-        newNoteId,
-        newNoteContent,
-      );
-      setNotes((prev) => [note, ...prev]);
-      setSelectedNote(note);
-      setEditContent(note.content);
-      setNewNoteId("");
-      setNewNoteContent("");
-      addLog(`created note #${note.id}`);
-    } catch (error) {
-      addLog(`could not create note: ${errorMessage(error)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleSaveNote() {
-    if (!selectedNote) return;
-    setBusy("save");
-    try {
-      const updated = await updateNote(
-        getFirebaseFirestore(),
-        selectedNote.id,
-        editContent,
-      );
-      setSelectedNote(updated);
-      setNotes((prev) =>
-        prev.map((n) => (n.id === updated.id ? updated : n)),
-      );
-      addLog(`updated note #${updated.id}`);
-    } catch (error) {
-      addLog(`could not update note: ${errorMessage(error)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleLinkAccount() {
-    if (!user || !credentialsReady) return;
-    setBusy("auth");
-    addLog(`linking account to ${trimmedEmail}…`);
-    try {
-      const credential = EmailAuthProvider.credential(
-        trimmedEmail,
-        trimmedPassword,
-      );
-      await linkWithCredential(user, credential);
-      addLog("account linked — uid unchanged, notes preserved");
-    } catch (error) {
-      addLog(`could not link account: ${errorMessage(error)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleRefreshToken() {
-    if (!user) return;
-    setBusy("auth");
-    addLog("refreshing token…");
-    try {
-      await user.getIdToken(true);
-      await refreshTokenInfo(user);
-      addLog("token refreshed");
-    } catch (error) {
-      addLog(`could not refresh token: ${errorMessage(error)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleSignOut() {
-    await signOut(getFirebaseAuth());
-    addLog("signed out — token discarded");
-  }
-
-  const remainingMs = tokenExpiresAt === null ? null : tokenExpiresAt - now;
-  const tokenLine =
-    tokenExpiresAt === null
-      ? "No active token — sign in to get one."
-      : remainingMs !== null && remainingMs < 0
-        ? `Token expired — expired ${formatDuration(-remainingMs)} ago`
-        : `Token expires at ${new Date(tokenExpiresAt).toLocaleTimeString()} — ${formatDuration(remainingMs ?? 0)} remaining`;
-  const tokenColor =
-    tokenExpiresAt === null
-      ? "text-neutral-500"
-      : (remainingMs ?? 0) < 0
-        ? "text-red-500"
-        : (remainingMs ?? 0) <= REFRESH_MARGIN_MS
-          ? "text-orange-500"
-          : "text-neutral-500";
-
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-6 p-6">
-      <header className="space-y-4">
-        <div>
-          <h1 className="text-2xl font-bold">Note Taker</h1>
-          <p className="text-sm text-neutral-500">
-            Cloud Firestore notes (same schema as the note_taker Rust app)
-            with Firebase Auth. ID tokens live ~1 hour; this page shows when
-            yours expires and rotates it automatically.
-          </p>
-          <p className="mt-1 text-sm font-semibold">
-            {user
-              ? `Signed in as ${user.email ?? "anonymous user"} — viewing note #${selectedNote?.id ?? ""}`
-              : "Not signed in — sign in below to take notes."}
-          </p>
-        </div>
-
-        {user ? (
-          <div className="space-y-3 rounded border border-neutral-300 p-3">
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span>
-                Signed in as {user.email ?? "anonymous user"} (uid {user.uid})
-              </span>
-              <button
-                className="rounded bg-neutral-200 px-3 py-1 hover:bg-neutral-300"
-                onClick={() => void handleSignOut()}
-              >
-                Sign out
-              </button>
-              <button
-                className="rounded bg-neutral-200 px-3 py-1 hover:bg-neutral-300 disabled:opacity-40"
-                disabled={busy !== null}
-                onClick={() => void handleRefreshToken()}
-              >
-                ⟳ Refresh token
-              </button>
-            </div>
-            <p className={`text-sm ${tokenColor}`}>{tokenLine}</p>
-
-            {isAnonymous && (
-              <div className="space-y-2 border-t border-neutral-300 pt-3">
-                <p className="text-sm text-neutral-600">
-                  Upgrade this anonymous account — link it to an
-                  email/password account. Your notes stay with the same uid.
-                </p>
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <label>
-                    Email:{" "}
-                    <input
-                      className="rounded border border-neutral-300 px-2 py-1"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Password:{" "}
-                    <input
-                      className="rounded border border-neutral-300 px-2 py-1"
-                      type="password"
-                      placeholder="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                  </label>
-                  <button
-                    className="rounded bg-blue-600 px-3 py-1 text-white hover:bg-blue-700 disabled:opacity-40"
-                    disabled={busy !== null || !credentialsReady}
-                    onClick={() => void handleLinkAccount()}
-                  >
-                    🔗 Link account
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div className="space-y-2 rounded border border-neutral-300 p-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <label>
-                Email:{" "}
-                <input
-                  className="rounded border border-neutral-300 px-2 py-1"
-                  type="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <label>
-                Password:{" "}
-                <input
-                  className="rounded border border-neutral-300 px-2 py-1"
-                  type="password"
-                  placeholder="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </label>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
-                disabled={busy !== null || !credentialsReady}
-                onClick={() =>
-                  void runAuth("signing in…", () =>
-                    signInWithEmailAndPassword(
-                      getFirebaseAuth(),
-                      trimmedEmail,
-                      trimmedPassword,
-                    ),
-                  )
-                }
-              >
-                🔑 Sign in
-              </button>
-              <button
-                className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
-                disabled={busy !== null || !credentialsReady}
-                onClick={() =>
-                  void runAuth("creating account…", () =>
-                    createUserWithEmailAndPassword(
-                      getFirebaseAuth(),
-                      trimmedEmail,
-                      trimmedPassword,
-                    ),
-                  )
-                }
-              >
-                ✨ Sign up
-              </button>
-              <button
-                className="rounded bg-neutral-200 px-3 py-1 text-sm hover:bg-neutral-300 disabled:opacity-40"
-                disabled={busy !== null}
-                onClick={() =>
-                  void runAuth("signing in anonymously…", () =>
-                    signInAnonymously(getFirebaseAuth()),
-                  )
-                }
-              >
-                👤 Sign in anonymously
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!authReady && (
-          <p className="text-sm text-neutral-500">Restoring session…</p>
-        )}
-        {log.length > 0 && (
-          <ul className="space-y-0.5 text-xs text-neutral-500">
-            {log.map((line, i) => (
-              <li key={`${i}-${line}`}>{line}</li>
-            ))}
-          </ul>
-        )}
+    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <header className="border-b border-neutral-300 pb-6">
+        <h1 className="text-3xl font-bold">Russell Johnson</h1>
+        <p className="mt-1 text-lg text-neutral-600">Senior Software Engineer</p>
+        <p className="mt-2 text-sm text-neutral-600">
+          248-938-2958 &nbsp;|&nbsp;{" "}
+          <a className="text-blue-600 hover:underline" href="mailto:russjohnson09@gmail.com">
+            russjohnson09@gmail.com
+          </a>{" "}
+          &nbsp;|&nbsp;{" "}
+          <a
+            className="text-blue-600 hover:underline"
+            href="https://www.linkedin.com/in/russ-dev"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            linkedin.com/in/russ-dev
+          </a>{" "}
+          &nbsp;|&nbsp; Farmington Hills, MI
+        </p>
+        <a
+          href={RESUME_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 inline-block text-sm text-blue-600 hover:underline"
+        >
+          View original Google Doc →
+        </a>
       </header>
 
-      {user && (
-        <section className="grid gap-4 md:grid-cols-[280px_1fr]">
-          <div className="space-y-3">
-            <div className="rounded border border-neutral-300 p-3">
-              <h2 className="mb-2 text-sm font-semibold">New note</h2>
-              <label className="mb-1 block text-xs text-neutral-500">
-                Title (document id)
-                <input
-                  className="mt-0.5 w-full rounded border border-neutral-300 px-2 py-1 text-sm"
-                  value={newNoteId}
-                  onChange={(e) => setNewNoteId(e.target.value)}
-                  placeholder="my-note-title"
-                />
-              </label>
-              <label className="mb-2 block text-xs text-neutral-500">
-                Content
-                <textarea
-                  className="mt-0.5 w-full rounded border border-neutral-300 px-2 py-1 text-sm"
-                  rows={4}
-                  value={newNoteContent}
-                  onChange={(e) => setNewNoteContent(e.target.value)}
-                />
-              </label>
-              <button
-                className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
-                disabled={busy !== null || !newNoteId.trim()}
-                onClick={() => void handleCreateNote()}
-              >
-                Create note
-              </button>
-            </div>
+      <section className="mt-6">
+        <h2 className="text-xl font-semibold">Summary</h2>
+        <p className="mt-2 text-neutral-800">
+          Full stack developer with over 10 years of experience building APIs.
+          Involved in every step of the process — converting business
+          requirements into developer tasks, coordinating those tasks to
+          other developers, and in the implementation itself.
+        </p>
+        <p className="mt-2 text-neutral-800">
+          Experience with Kubernetes along with other tools like
+          CloudFormation to produce scalable and maintainable infrastructure.
+          Experience writing easily understood and testable code in whatever
+          language/framework is required — Node, Python, PHP, React, and Vue.
+          Datastores include MySQL, Postgres, and DynamoDB, with Redis for
+          caching.
+        </p>
+      </section>
 
-            <div className="rounded border border-neutral-300">
-              <h2 className="border-b border-neutral-300 px-3 py-2 text-sm font-semibold">
-                Notes ({notes.length})
-              </h2>
-              <ul className="max-h-96 divide-y divide-neutral-200 overflow-y-auto">
-                {notes.length === 0 && (
-                  <li className="px-3 py-2 text-sm text-neutral-500">
-                    No notes yet.
-                  </li>
-                )}
-                {notes.map((note) => (
-                  <li key={note.id}>
-                    <button
-                      className={`block w-full px-3 py-2 text-left text-sm hover:bg-neutral-100 ${
-                        selectedNote?.id === note.id ? "bg-neutral-100 font-semibold" : ""
-                      }`}
-                      onClick={() => void handleSelectNote(note.id)}
-                    >
-                      <div className="truncate">{note.id}</div>
-                      <div className="truncate text-xs text-neutral-500">
-                        {formatDateTime(note.createdAt)}
-                      </div>
-                    </button>
-                  </li>
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold">Experience</h2>
+        <div className="mt-4 space-y-6">
+          {JOBS.map((job) => (
+            <article key={`${job.company}-${job.dates}`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                <h3 className="font-semibold">
+                  {job.title} — {job.company}
+                </h3>
+                <span className="text-sm text-neutral-500">{job.dates}</span>
+              </div>
+              <p className="text-sm text-neutral-500">{job.location}</p>
+              {job.description && (
+                <p className="mt-1 text-sm text-neutral-800">{job.description}</p>
+              )}
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-neutral-800">
+                {job.bullets.map((bullet) => (
+                  <li key={bullet}>{bullet}</li>
                 ))}
               </ul>
-            </div>
-          </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
-          <div className="rounded border border-neutral-300 p-3">
-            {selectedNote ? (
-              <div className="space-y-3">
-                <div className="text-sm">
-                  <div className="font-semibold">#{selectedNote.id}</div>
-                  <div className="text-xs text-neutral-500">
-                    created {formatDateTime(selectedNote.createdAt)}
-                    {selectedNote.updatedAt
-                      ? ` · updated ${formatDateTime(selectedNote.updatedAt)}`
-                      : ""}
-                  </div>
-                </div>
-                <textarea
-                  className="h-64 w-full rounded border border-neutral-300 px-2 py-1 font-mono text-sm"
-                  value={editContent}
-                  onChange={(e) => setEditContent(e.target.value)}
-                />
-                <button
-                  className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40"
-                  disabled={busy !== null}
-                  onClick={() => void handleSaveNote()}
-                >
-                  Save changes
-                </button>
-              </div>
-            ) : (
-              <p className="text-sm text-neutral-500">
-                Select a note to view or edit it.
-              </p>
-            )}
-          </div>
-        </section>
-      )}
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold">Education</h2>
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4">
+          <p className="font-medium">
+            Bachelor of Arts in Mathematics — Grand Valley State University
+          </p>
+          <span className="text-sm text-neutral-500">2009 – 2013</span>
+        </div>
+      </section>
+
+      <section className="mt-8 pb-6">
+        <h2 className="text-xl font-semibold">Skills</h2>
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {SKILLS.map((skill) => (
+            <li
+              key={skill}
+              className="rounded-full border border-neutral-300 px-3 py-0.5 text-sm text-neutral-700"
+            >
+              {skill}
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function formatDuration(ms: number): string {
-  const totalSeconds = Math.max(0, Math.floor(ms / 1000));
-  const h = Math.floor(totalSeconds / 3600);
-  const m = Math.floor((totalSeconds % 3600) / 60);
-  const s = totalSeconds % 60;
-  return h > 0
-    ? `${h}h ${m}m ${s}s`
-    : m > 0
-      ? `${m}m ${s}s`
-      : `${s}s`;
 }

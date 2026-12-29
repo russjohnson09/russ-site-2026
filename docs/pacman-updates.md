@@ -52,7 +52,9 @@ which export version went live.
 ## Notes
 
 - Whichever path is chosen, keep `index.html` re-export edits in mind:
-  the Godot export writes absolute asset paths that must be made relative
-  (see commit `8989cf8`) or assets 404 under the `/pacman/` prefix.
+  the export must include `<base href='/pacman/'>` in `<head>` —
+  otherwise relative asset URLs (`index.js`, `.pck`, `.wasm`) resolve
+  against the site root when the page is reached via `/pacman` (no
+  trailing slash) and 404.
 - File size bookkeeping in `index.html`'s `GODOT_CONFIG.fileSizes` must
   match the exported binaries.

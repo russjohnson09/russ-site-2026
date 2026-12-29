@@ -3,6 +3,7 @@ name: Vercel Preview
 on:
   pull_request:
     branches: [main]
+    types: [opened, reopened, synchronize, closed]
 
 permissions:
   contents: read
@@ -14,6 +15,7 @@ concurrency:
 
 jobs:
   preview:
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,16 +34,21 @@ jobs:
         run: |
           npx vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
           npx vercel build --token="$VERCEL_TOKEN"
-          url=$(npx vercel deploy --prebuilt --token="$VERCEL_TOKEN")
-          echo "url=$url" >> "$GITHUB_OUTPUT"
+          url=$(npx vercel deploy --prebuilt --token="$VERCEL_TOKEN" | tail -1)
+          host="${url#https://}"; host="${host#http://}"; host="${host%/}"
+          alias="russ-site-2026-pr-${{ github.event.pull_request.number }}.vercel.app"
+          npx vercel alias set "$host" "$alias" --token="$VERCEL_TOKEN"
+          echo "url=https://$alias" >> "$GITHUB_OUTPUT"
+          echo "deployment=https://$host" >> "$GITHUB_OUTPUT"
 
       - name: Comment preview URL on PR
         uses: actions/github-script@v7
         with:
           script: |
             const url = '${{ steps.deploy.outputs.url }}';
+            const deployment = '${{ steps.deploy.outputs.deployment }}';
             const marker = '<!-- vercel-preview -->';
-            const body = `${marker}\n**Vercel preview:** ${url}`;
+            const body = `${marker}\n**Vercel preview:** ${url}\n<sub>Latest deployment: ${deployment}</sub>`;
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const { data: comments } = await github.rest.issues.listComments({
@@ -57,3 +64,15 @@ jobs:
                 owner, repo, issue_number, body,
               });
             }
+
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Remove preview alias
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: >
+          npx vercel alias remove
+          "russ-site-2026-pr-${{ github.event.pull_request.number }}.vercel.app"
+          --token="$VERCEL_TOKEN" || true

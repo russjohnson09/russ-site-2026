@@ -11,17 +11,26 @@ pull request targeting `main`.
   `vercel pull --environment=preview` → `vercel build` →
   `vercel deploy --prebuilt`. The committed `.vercel/project.json` links the
   project, so no org/project ID secrets are needed.
+- Assigns a stable per-PR alias via `vercel alias`:
+  `russ-site-2026-pr-<number>.vercel.app` always points at the latest
+  deployment for that PR.
 - Posts a single comment on the PR (`**Vercel preview:** <url>`) and edits
   it in place on subsequent pushes — identified by a hidden
-  `<!-- vercel-preview -->` marker.
+  `<!-- vercel-preview -->` marker. The comment shows the stable alias plus
+  the unique deployment URL underneath.
+- On PR close (merge or decline), a `cleanup` job removes the alias.
 - A per-PR concurrency group cancels superseded runs.
 
-## Multiple previews
+## Preview URLs
 
 Each deploy gets a unique URL
-(`russ-site-2026-<hash>-<scope>.vercel.app`), so any number of PRs can have
-live previews at the same time. Older preview deployments stay live until
-Vercel prunes them per the project's retention settings.
+(`russ-site-2026-<hash>-<scope>.vercel.app`), so the per-deployment URL
+changes on every push — but the alias
+`russ-site-2026-pr-<number>.vercel.app` stays the same for the life of the
+PR. Any number of PRs can have live previews at the same time. Older
+deployment URLs stay live until Vercel prunes them per the project's
+retention settings; closing the PR only removes the alias, not past
+deployments.
 
 ## Required secret
 

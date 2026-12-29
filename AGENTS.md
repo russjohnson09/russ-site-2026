@@ -19,3 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Merging
 
 Merges to `main` must always be squash merges.
+
+## Content conventions
+
+- Do not write site copy in the site owner's voice or assert their personal interests/opinions. Keep drafted content factual; the owner writes first-person content themselves.

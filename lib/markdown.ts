@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
 import { marked } from "marked";
+import markedKatex from "marked-katex-extension";
+
+marked.use(markedKatex({ throwOnError: false, nonStandard: true }));
 
 const CONTENT_DIR = path.join(process.cwd(), "content");
 

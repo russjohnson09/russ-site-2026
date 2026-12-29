@@ -40,6 +40,7 @@ jobs:
           host="${url#https://}"; host="${host#http://}"; host="${host%/}"
           alias="russ-site-2026-pr-${{ github.event.pull_request.number }}.vercel.app"
           npx vercel alias set "$host" "$alias" --token="$VERCEL_TOKEN"
+          npx vercel alias set "$host" "preview.russjohnson09.com" --token="$VERCEL_TOKEN"
           echo "url=https://$alias" >> "$GITHUB_OUTPUT"
           echo "deployment=https://$host" >> "$GITHUB_OUTPUT"
 
@@ -50,7 +51,7 @@ jobs:
             const url = '${{ steps.deploy.outputs.url }}';
             const deployment = '${{ steps.deploy.outputs.deployment }}';
             const marker = '<!-- vercel-preview -->';
-            const body = `${marker}\n**Vercel preview:** ${url}\n<sub>Latest deployment: ${deployment}</sub>`;
+            const body = `${marker}\n**Vercel preview:** ${url}\n**Custom preview:** https://preview.russjohnson09.com\n<sub>Latest deployment: ${deployment}</sub>`;
             const { owner, repo } = context.repo;
             const issue_number = context.issue.number;
             const { data: comments } = await github.rest.issues.listComments({
@@ -77,4 +78,8 @@ jobs:
         run: >
           npx vercel alias remove
           "russ-site-2026-pr-${{ github.event.pull_request.number }}.vercel.app"
+          --token="$VERCEL_TOKEN" || true
+
+          npx vercel alias remove
+          "preview.russjohnson09.com"
           --token="$VERCEL_TOKEN" || true

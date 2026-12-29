@@ -16,9 +16,35 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Merging
+## Git flow
 
-Merges to `main` must always be squash merges.
+- `main` is the only long-lived branch - always releasable.
+- Work happens on short-lived feature branches off `main`; open a PR when green.
+- **All merges into `main` are squash merges** - one commit per feature, no merge bubbles.
+- Delete the feature branch after the squash merge; new work starts a fresh branch off the updated `main`.
+- Keep commits on the feature branch working (CI green), but don't polish them - the squash message is what `main` remembers.
+
+## Documentation conventions
+
+- Keep doc files **short and single-topic** - prefer many small, well-named files over few large ones.
+- Group files by category in folders under `docs/`.
+- `docs/README.md` is the index - update it when adding/moving docs.
+- Link the project/release page for every pinned tool or extension.
+- ASCII only in `docs/` and code comments - no unicode punctuation (`->` not an arrow char, `x` not a multiplication sign, `-` not an em/en dash). User-facing copy (`app/`, `content/`) may use proper typography.
+
+## Code conventions
+
+- Small, single-responsibility files - same rule as docs.
+- Keep functions short - extract a helper when one passes ~25 lines or mixes abstraction levels.
+- Delete dead code; don't comment it out.
+
+## Project
+
+- Personal site for the owner. Next.js 16 + React 19 + Tailwind v4, deployed to Vercel via `.github/workflows/`.
+- `/` is a splash page whose copy lives in `content/*.md` (frontmatter + markdown body, parsed by `lib/markdown.ts`). LaTeX (`$...$`, `$$...$$`) renders via KaTeX. `/resume` is the resume.
+- `public/pacman/` is a vendored Godot web export (binaries in Git LFS) - docs in `docs/pacman-updates.md`. eslint ignores it.
+- `local/` is scratch/reference-only and gitignored - never commit it.
+- Dependencies: prefer versions published >=7 days ago; document non-obvious pins in `docs/` (see `docs/development/dependencies.md`).
 
 ## Content conventions
 

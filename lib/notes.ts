@@ -15,7 +15,7 @@ import {
 
 // Port of the Rust note_taker data model:
 //   notes/{noteId} = { userId, content, createdAt, updatedAt? }
-// Field names must match rust/firebase/note_taker/src/lib.rs exactly —
+// Field names must match rust/firebase/note_taker/src/lib.rs exactly -
 // the Firestore security rules key on `userId`.
 
 export interface Note {
@@ -114,8 +114,8 @@ export async function getNote(
 ///
 /// Like the Rust client this avoids a server-side `orderBy createdAt`
 /// combined with the `userId` filter (which would require a composite
-/// index): we query by `userId` only — which the security rules require
-/// anyway — and sort client-side.
+/// index): we query by `userId` only - which the security rules require
+/// anyway - and sort client-side.
 export async function listNotes(db: Firestore, userId: string): Promise<Note[]> {
   const q = query(
     notesCollection(db),

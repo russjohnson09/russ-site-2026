@@ -30,7 +30,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Group files by category in folders under `docs/`.
 - `docs/README.md` is the index - update it when adding/moving docs.
 - Link the project/release page for every pinned tool or extension.
-- ASCII only in `docs/` and code comments - no unicode punctuation (`->` not an arrow char, `x` not a multiplication sign, `-` not an em/en dash). User-facing copy (`app/`, `content/`) may use proper typography.
+- ASCII only in code and documentation - no unicode punctuation or emojis (`->` not an arrow char, `x` not a multiplication sign, `-` not an em/en dash). This includes user-facing copy in `app/` and `content/`.
 
 ## Code conventions
 

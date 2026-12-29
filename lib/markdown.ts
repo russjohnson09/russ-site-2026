@@ -17,7 +17,7 @@ export interface MarkdownFile {
 
 /**
  * Reads a markdown file from the top-level `content/` directory.
- * Uses `fs.readFileSync`, which Next.js treats as a predictable value —
+ * Uses `fs.readFileSync`, which Next.js treats as a predictable value -
  * the page stays fully prerendered and Turbopack reloads on file changes.
  */
 export function readMarkdown(fileName: string): MarkdownFile {

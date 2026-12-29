@@ -124,7 +124,7 @@ export default function Home() {
         </section>
 
         <footer className="border-t border-neutral-200 py-8 text-sm text-neutral-500 dark:border-neutral-800">
-          © 2026 {name}
+          (c) 2026 {name}
         </footer>
       </main>
     </>

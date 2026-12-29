@@ -24,7 +24,7 @@ const JOBS: Job[] = [
     title: "Senior Software Engineer",
     company: "Credibly",
     location: "Southfield, MI",
-    dates: "2025 – Present",
+    dates: "2025 - Present",
     description:
       "Credibly offers small business loans and has a large Python codebase for its various microservices tied together by one very large API and a legacy PHP application. MySQL and DynamoDB as the primary data stores during the loan approval process. React frontends are used for most new UI work but the legacy PHP UI is still maintained.",
     bullets: [
@@ -36,8 +36,8 @@ const JOBS: Job[] = [
   {
     title: "Senior Software Engineer",
     company: "ICF",
-    location: "Remote — Farmington Hills, MI",
-    dates: "2021 – 2025",
+    location: "Remote - Farmington Hills, MI",
+    dates: "2021 - 2025",
     bullets: [
       "Led a team of 4 other developers to maintain and provide enhancements for the Medicare patient assessment processing portal on iQIES.",
       "Frontend uses React and MobX; the API / SQS consumers use Node.js, TypeScript, and PostgreSQL.",
@@ -47,7 +47,7 @@ const JOBS: Job[] = [
     title: "Senior Software Engineer",
     company: "Merkle P&LS",
     location: "Southfield, MI",
-    dates: "2020 – 2021",
+    dates: "2020 - 2021",
     bullets: [
       "Created temporary promotional websites for Starbucks, Mondelez, Acuvue, and other brands.",
       "Frontend used Vue.js; backend used Node.js and in some cases Perl.",
@@ -57,7 +57,7 @@ const JOBS: Job[] = [
     title: "Node.js Developer",
     company: "Livio",
     location: "Royal Oak, MI",
-    dates: "2019 – 2020",
+    dates: "2019 - 2020",
     bullets: [
       "Maintained an API used by Ford and other car manufacturers using the SmartDeviceLink / FordSync infotainment system.",
       "The API controls permissions given to apps that come preinstalled on the device; written in Node.js and PostgreSQL.",
@@ -68,7 +68,7 @@ const JOBS: Job[] = [
     title: "Web Developer",
     company: "Latcha+Associates",
     location: "Farmington Hills, MI",
-    dates: "2017 – 2019",
+    dates: "2017 - 2019",
     bullets: [
       "Migrated a PHP-based website where Audi dealerships could purchase marketing materials and send emails and mailers to one using Node.js and Angular, able to support the needs of Volkswagen as well.",
     ],
@@ -77,7 +77,7 @@ const JOBS: Job[] = [
     title: "Web Developer",
     company: "Zeamster",
     location: "Farmington Hills, MI",
-    dates: "2015 – 2017",
+    dates: "2015 - 2017",
     bullets: [
       "Supported a credit card processing API using YII2/PHP.",
     ],
@@ -86,7 +86,7 @@ const JOBS: Job[] = [
     title: "Web Developer",
     company: "Interserv",
     location: "Farmington Hills, MI",
-    dates: "2014 – 2015",
+    dates: "2014 - 2015",
     bullets: [
       "Worked on a Laravel-based web application selling Blue Cross Blue Shield plans to small businesses.",
     ],
@@ -95,7 +95,7 @@ const JOBS: Job[] = [
     title: "Developer",
     company: "Epic",
     location: "Madison, WI",
-    dates: "2013 – 2014",
+    dates: "2013 - 2014",
     bullets: [
       "Developed new dental estimate features for the EPIC payment processing tools written in Visual Basic 6.",
     ],
@@ -109,7 +109,7 @@ export default function Home() {
         href="/"
         className="text-sm text-neutral-500 hover:text-foreground dark:hover:text-neutral-300"
       >
-        ← Home
+        {"<- Home"}
       </Link>
       <header className="mt-4 border-b border-neutral-300 pb-6 dark:border-neutral-700">
         <h1 className="text-3xl font-bold">Russell Johnson</h1>
@@ -136,7 +136,7 @@ export default function Home() {
           rel="noopener noreferrer"
           className="mt-3 inline-block text-sm text-blue-600 hover:underline"
         >
-          View original Google Doc →
+          View original Google Doc {"->"}
         </a>
       </header>
 
@@ -144,7 +144,7 @@ export default function Home() {
         <h2 className="text-xl font-semibold">Summary</h2>
         <p className="mt-2 text-neutral-800">
           Full stack developer with over 10 years of experience building APIs.
-          Involved in every step of the process — converting business
+          Involved in every step of the process - converting business
           requirements into developer tasks, coordinating those tasks to
           other developers, and in the implementation itself.
         </p>
@@ -152,7 +152,7 @@ export default function Home() {
           Experience with Kubernetes along with other tools like
           CloudFormation to produce scalable and maintainable infrastructure.
           Experience writing easily understood and testable code in whatever
-          language/framework is required — Node, Python, PHP, React, and Vue.
+          language/framework is required - Node, Python, PHP, React, and Vue.
           Datastores include MySQL, Postgres, and DynamoDB, with Redis for
           caching.
         </p>
@@ -165,7 +165,7 @@ export default function Home() {
             <article key={`${job.company}-${job.dates}`}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <h3 className="font-semibold">
-                  {job.title} — {job.company}
+                  {job.title} - {job.company}
                 </h3>
                 <span className="text-sm text-neutral-500">{job.dates}</span>
               </div>
@@ -187,9 +187,9 @@ export default function Home() {
         <h2 className="text-xl font-semibold">Education</h2>
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4">
           <p className="font-medium">
-            Bachelor of Arts in Mathematics — Grand Valley State University
+            Bachelor of Arts in Mathematics - Grand Valley State University
           </p>
-          <span className="text-sm text-neutral-500">2009 – 2013</span>
+          <span className="text-sm text-neutral-500">2009 - 2013</span>
         </div>
       </section>
 

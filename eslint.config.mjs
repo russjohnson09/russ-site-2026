@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored Emscripten bundle for the pacman static page:
+    "public/pacman/**",
   ]),
 ]);
 

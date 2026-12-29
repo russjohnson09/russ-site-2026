@@ -4,19 +4,21 @@ How `content/*.md` becomes rendered HTML on the site.
 
 ## Flow
 
-`content/*.md` -> `lib/markdown.ts` (`readMarkdown`) ->
-`dangerouslySetInnerHTML` inside a React Server Component, styled by
+`content/*.md` -> `lib/markdown.tsx` (`readMarkdown` + `Markdown`
+component) -> React elements inside a Server Component, styled by
 `prose` classes.
 
 ## Tools
 
 | Tool | Role | Link |
 |---|---|---|
-| [gray-matter](https://github.com/jonschlinkert/gray-matter) | Parses YAML frontmatter (title, links, items, banner flags) | releases: npm `gray-matter` |
-| [marked](https://github.com/markedjs/marked/releases) | Markdown body -> HTML (synchronous `marked.parse`) | pinned, see `docs/development/dependencies.md` |
-| [marked-katex-extension](https://github.com/UziTech/marked-katex-extension/releases) | `$...$` inline and `$$...$$` display math -> KaTeX HTML | pinned, see dependencies doc |
-| [KaTeX](https://github.com/KaTeX/KaTeX/releases) | Renders the math markup; `katex.min.css` imported in `app/layout.tsx` | pinned `<0.19`, see dependencies doc |
-| [@tailwindcss/typography](https://github.com/tailwindlabs/tailwindcss-typography/releases) | `prose` classes style the emitted HTML (`dark:prose-invert` in dark mode) | plugin registered in `app/globals.css` |
+| [gray-matter](https://github.com/jonschlinkert/gray-matter) | Parses YAML frontmatter (title, links, items, banner flags) | npm `gray-matter` |
+| [react-markdown](https://github.com/remarkjs/react-markdown/releases) | Markdown -> React elements; raw HTML in `.md` is ignored, not injected | `components.a` maps `/`-links to `next/link` |
+| [remark-gfm](https://github.com/remarkjs/remark-gfm/releases) | GitHub-flavored markdown (tables, strikethrough, autolinks) | remark plugin |
+| [remark-math](https://github.com/remarkjs/remark-math/releases) | Parses `$...$` inline and `$$...$$` display math | remark plugin |
+| [rehype-katex](https://github.com/remarkjs/remark/tree/main/packages/rehype-katex) | Renders math AST -> KaTeX HTML | rehype plugin |
+| [KaTeX](https://github.com/KaTeX/KaTeX/releases) | Math rendering; `katex.min.css` imported in `app/layout.tsx` | pinned `^0.16`, see `docs/development/dependencies.md` |
+| [@tailwindcss/typography](https://github.com/tailwindlabs/tailwindcss-typography/releases) | `prose` classes style the output (`dark:prose-invert` in dark mode) | plugin registered in `app/globals.css` |
 
 ## Why the page stays static
 

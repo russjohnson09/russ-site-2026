@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { readMarkdown } from "@/lib/markdown";
+import { Markdown, readMarkdown } from "@/lib/markdown";
 
 interface LinkItem {
   label: string;
@@ -83,9 +83,9 @@ export default function Home() {
           <p className="mt-3 text-xl font-medium text-blue-600 sm:text-2xl dark:text-blue-400">
             {role}
           </p>
-          <div
+          <Markdown
+            source={hero.body}
             className="prose prose-neutral mt-6 max-w-xl text-lg dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: hero.html }}
           />
           <div className="mt-10 flex flex-wrap gap-3">
             {links.map((link) => (
@@ -98,9 +98,9 @@ export default function Home() {
           <h2 className="text-2xl font-semibold tracking-tight">
             {String(about.data.title ?? "")}
           </h2>
-          <div
+          <Markdown
+            source={about.body}
             className="prose prose-neutral mt-4 max-w-none dark:prose-invert"
-            dangerouslySetInnerHTML={{ __html: about.html }}
           />
         </section>
 

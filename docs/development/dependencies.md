@@ -5,8 +5,10 @@ page (see `AGENTS.md` documentation conventions).
 
 | Package | Pinned | Why |
 |---|---|---|
-| [katex](https://github.com/KaTeX/KaTeX/releases) | `0.18.10` | `marked-katex-extension` peer range is `>=0.16 <0.19`. `0.18.11` was deprecated upstream ("accidentally published with breaking changes"); `0.19.x` is out of range. |
-| [marked](https://github.com/markedjs/marked/releases) | `18.4.4` | `18.4.5` was published the day it was installed - repo convention is >=7-day-old releases. |
-| [marked-katex-extension](https://github.com/UziTech/marked-katex-extension/releases) | `5.1.13` | Constrains katex as above; requires `marked >=4 <19`. |
+| [katex](https://github.com/KaTeX/KaTeX/releases) | `0.16.47` | `rehype-katex@7` and `micromark-extension-math` require `^0.16` - dedupes to one copy. `0.18.11` is deprecated upstream; advisory fix needs `>=0.18.2` (see `docs/todo.md`). |
+| [react-markdown](https://github.com/remarkjs/react-markdown/releases) | `10.1.0` | Renders markdown to React elements - no `dangerouslySetInnerHTML`; raw HTML in `.md` is ignored. |
+| [remark-math](https://github.com/remarkjs/remark-math/releases) | `6.0.0` | `$...$` / `$$...$$` math support; pairs with `rehype-katex`. |
+| [rehype-katex](https://github.com/remarkjs/remark/tree/main/packages/rehype-katex) | `7.0.1` | Constrains katex as above. |
+| [remark-gfm](https://github.com/remarkjs/remark-gfm/releases) | `4.0.1` | GFM tables/strikethrough/autolinks in content files. |
 
 General rule: prefer dependency versions published at least 7 days ago.

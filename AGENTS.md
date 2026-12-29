@@ -41,7 +41,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Project
 
 - Personal site for the owner. Next.js 16 + React 19 + Tailwind v4, deployed to Vercel via `.github/workflows/`.
-- `/` is a splash page whose copy lives in `content/*.md` (frontmatter + markdown body, parsed by `lib/markdown.ts`). LaTeX (`$...$`, `$$...$$`) renders via KaTeX. `/resume` is the resume.
+- `/` is a splash page whose copy lives in `content/*.md` (frontmatter + markdown body, parsed by `lib/markdown.ts`). LaTeX (`$...$`, `$$...$$`) renders via KaTeX. `/resume` is the resume. `/latex-test` renders `content/latex-test.md` to verify KaTeX output.
 - `public/pacman/` is a vendored Godot web export (binaries in Git LFS) - docs in `docs/pacman-updates.md`. eslint ignores it.
 - `local/` is scratch/reference-only and gitignored - never commit it.
 - Dependencies: prefer versions published >=7 days ago; document non-obvious pins in `docs/` (see `docs/development/dependencies.md`).

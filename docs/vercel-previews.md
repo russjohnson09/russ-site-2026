@@ -35,6 +35,26 @@ expire; if the workflow fails with `login_required`, either re-run
 longer-lived token at https://vercel.com/account/tokens and run
 `gh secret set VERCEL_TOKEN` again.
 
+## Testing locally
+
+The deploy portion of the workflow can be exercised without GitHub
+Actions:
+
+```bash
+npx vercel pull --yes --environment=preview
+npx vercel build
+npx vercel deploy --prebuilt
+```
+
+or simply `npx vercel` (builds on Vercel's servers instead). Both print a
+unique preview URL — the same thing the workflow comments on the PR.
+
+The PR-comment step uses `actions/github-script` and only runs in CI.
+Running the whole workflow locally with [`act`](https://github.com/nektos/act)
+is possible but requires a `GITHUB_TOKEN` and is generally not worth it —
+verify the deploy with the commands above and let the first real PR
+exercise the comment step.
+
 ## Bootstrap caveat
 
 `pull_request` workflows only run once the workflow file exists on `main`.

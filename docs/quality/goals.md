@@ -12,6 +12,9 @@ arc42's dimension names.
 | ASCII compliance | #maintainable | no non-ASCII characters in `app/`, `lib/`, `content/`, `docs/` | `grep -rPn '[^\x00-\x7F]'` |
 | Understandability | #maintainable | functions ~<25 lines; `docs/README.md` index current | code review |
 | Dependency hygiene | #reliable | deps pinned to versions published >=7 days before install; non-obvious pins documented | `docs/development/dependencies.md` review |
+| Test coverage | #reliable | 100% statements/branches/functions/lines over `app/` + `lib/`; unreachable branches marked with istanbul ignore | `npm run test:coverage` |
+| Accessibility | #usable | axe reports 0 violations on rendered pages | `npm test` (`tests/unit/a11y.test.tsx`) |
+| Visual stability | #reliable | screenshot diffs pass in the pinned Playwright Docker image | `npm run test:visual:docker` |
 
 ## Writing new quality requirements
 

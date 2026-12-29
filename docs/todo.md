@@ -13,3 +13,7 @@ Outstanding tasks. Remove items as they are completed.
       `rehype-katex` widens its range.
 - [ ] 2 moderate `postcss-selector-parser` advisories via
       `@tailwindcss/typography` - dev-only, build-time.
+- [ ] Generate `-linux.png` visual baselines in Docker
+      (`npm run test:visual:docker -- --update-snapshots`) once the Docker
+      daemon is available; committed baselines are `-win32` only.
+- [ ] Wire `npm test` + `npm run test:visual:docker` into CI.

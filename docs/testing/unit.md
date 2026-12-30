@@ -32,3 +32,15 @@ against rendered pages via the `expectNoA11yViolations` helper in
 - `next/navigation` is mocked for `useRouter`; `next/link` renders as `<a>`.
 - `readMarkdown` is overridden per-test via the hoisted `overrides.files`
   map in `page-markdown-variants.test.tsx` to cover frontmatter fallbacks.
+
+`vi.mock` factories hoist above imports, so shared mock state must be
+created inside `vi.hoisted` and referenced through it:
+
+```ts
+const mocks = vi.hoisted(() => ({ signOut: vi.fn(() => Promise.resolve()) }));
+vi.mock("firebase/auth", () => ({ signOut: mocks.signOut }));
+```
+
+Firebase auth state is simulated by capturing the `onIdTokenChanged`
+callback in the mock and invoking it inside `act()` - see the `signIn` /
+`signOutListener` helpers in `page-notes.test.tsx`.

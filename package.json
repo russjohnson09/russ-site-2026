@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:wasm": "bash scripts/build-wasm.sh",
+    "prebuild": "npm run build:wasm",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",

@@ -5,6 +5,7 @@ import Home from "@/app/page";
 import LatexTest from "@/app/latex-test/page";
 import Resume from "@/app/resume/page";
 import LoginPage from "@/app/login/page";
+import WasmHelloPage from "@/app/apps/wasm-hello/page";
 import { AuthCard, Field, Message } from "@/app/auth/ui";
 
 vi.mock("next/navigation", () => ({
@@ -34,6 +35,15 @@ describe("accessibility", () => {
 
   it("login page has no violations", async () => {
     const { container } = render(<LoginPage />);
+    await expectNoA11yViolations(container);
+  });
+
+  it("wasm-hello page has no violations", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false })),
+    );
+    const { container } = render(<WasmHelloPage />);
     await expectNoA11yViolations(container);
   });
 

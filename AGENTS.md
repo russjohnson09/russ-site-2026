@@ -16,6 +16,17 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Merging
+## Agent rules
 
-Merges to `main` must always be squash merges.
+Conventions that apply to humans and agents alike - git flow, code
+style, doc style, quality gates, dependency pins - live in `docs/`
+(index: `docs/README.md`). Read and follow them.
+
+- **Never commit to `main` unless explicitly told to.** If on `main`,
+  check out a new feature branch before committing. If already on a
+  feature branch, stay on it - do not create another.
+- Commit and push often on the feature branch.
+- `local/` is scratch/reference-only and gitignored - never commit it.
+- Do not write site copy in the site owner's voice or assert their
+  personal interests/opinions. Keep drafted content factual; the owner
+  writes first-person content themselves.

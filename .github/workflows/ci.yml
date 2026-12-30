@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update-snapshots:
+        description: Regenerate -linux.png visual baselines and commit them to this branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test:coverage
+
+  visual:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build pinned Playwright image
+        run: docker build -f Dockerfile.test -t russ-site-visual .
+
+      - name: Run visual tests
+        if: ${{ !inputs.update-snapshots }}
+        run: |
+          mkdir -p playwright-report test-results
+          docker run --rm \
+            -v "$PWD/tests:/work/tests" \
+            -v "$PWD/playwright-report:/work/playwright-report" \
+            -v "$PWD/test-results:/work/test-results" \
+            russ-site-visual
+
+      - name: Regenerate -linux.png baselines
+        if: ${{ inputs.update-snapshots }}
+        run: docker run --rm -v "$PWD/tests:/work/tests" russ-site-visual --update-snapshots
+
+      - name: Commit regenerated baselines
+        if: ${{ inputs.update-snapshots }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/pages.spec.ts-snapshots
+          git diff --cached --quiet || git commit -m "Regenerate -linux.png visual baselines"
+          git push
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+      - name: Comment diff report link on PR
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
+              owner, repo, run_id: context.runId,
+            });
+            const art = data.artifacts.find((a) => a.name === 'playwright-report');
+            const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
+            const url = art ? `${runUrl}/artifacts/${art.id}` : runUrl;
+            const marker = '<!-- visual-diff-report -->';
+            const body = `${marker}\n**Visual tests failed.** Download the [Playwright report](${url}) - it has actual/expected/diff images for each failed snapshot.\n<sub>Run: ${runUrl}</sub>`;
+            const issue_number = context.issue.number;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner, repo, issue_number, per_page: 100,
+            });
+            const existing = comments.find((c) => c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner, repo, comment_id: existing.id, body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number, body,
+              });
+            }

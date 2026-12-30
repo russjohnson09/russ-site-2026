@@ -80,7 +80,7 @@ export default function Home() {
           <h1 className="mt-4 text-5xl font-bold tracking-tight sm:text-7xl">
             {name}
           </h1>
-          <p className="mt-3 text-xl font-medium text-indigo-600 sm:text-2xl dark:text-indigo-400">
+          <p className="mt-3 text-xl font-medium text-green-600 sm:text-2xl dark:text-green-400">
             {role}
           </p>
           <Markdown

@@ -21,6 +21,7 @@ markdown reads inside the static shell - see `docs/stack/markdown.md`.
 | Component | Role | Notes |
 |---|---|---|
 | [Vercel](https://vercel.com/docs) | Hosts the site; serves the prerendered static output | linked via committed `.vercel/project.json` |
+| `.github/workflows/ci.yml` | Lint, unit tests + 100% coverage, Docker visual tests on PRs and `main` pushes | `workflow_dispatch` with `update-snapshots` regenerates `-linux.png` baselines |
 | `.github/workflows/vercel-deploy.yml` | Production deploy on push to `main` | Node 22, `npm ci`, prebuilt `vercel deploy --prod` |
 | `.github/workflows/vercel-preview.yml` | Preview deploy per PR, alias `russ-site-2026-pr-<n>.vercel.app` | details in `docs/vercel-previews.md` |
 | Git LFS | Large binaries in `public/pacman/` | see `.gitattributes`, `docs/pacman-updates.md` |

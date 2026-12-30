@@ -32,3 +32,11 @@ npm run test:visual:docker -- --update-snapshots   # regenerate linux baselines
 
 Requires the Docker daemon to be running. The image builds the app with
 `npm ci` + `npm run build` so results match CI, not local node_modules.
+
+## CI
+
+The `visual` job in `.github/workflows/ci.yml` runs this same image on
+PRs and `main` pushes - `docker build` + `docker run`, no local setup.
+Without Docker locally, regenerate `-linux.png` baselines by running the
+`CI` workflow manually (`workflow_dispatch`) with `update-snapshots`
+checked: it commits the new baselines back to the branch.

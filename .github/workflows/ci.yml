@@ -116,7 +116,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
@@ -150,9 +150,28 @@ jobs:
             test-results/
           retention-days: 7
 
+      - name: Publish diff images for inline review
+        id: publish
+        if: steps.diff.outcome == 'failure'
+        continue-on-error: true
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git reset --hard HEAD
+          git fetch origin ci-visual-diffs && git checkout ci-visual-diffs || git checkout -b ci-visual-diffs
+          rm -rf "pr-$PR" && mkdir -p "pr-$PR"
+          cp test-results/pages-*/*.png "pr-$PR/" 2>/dev/null || true
+          git add "pr-$PR"
+          git commit -m "Visual diffs for pr-$PR"
+          git push origin HEAD:ci-visual-diffs
+
       - name: Comment diff summary on PR
         if: always()
         uses: actions/github-script@v7
+        env:
+          PUBLISHED: ${{ steps.publish.outcome }}
         with:
           script: |
             const fs = require('fs');
@@ -164,6 +183,7 @@ jobs:
               : [];
             const marker = '<!-- visual-diff-main -->';
             const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
+            const issue_number = context.issue.number;
             let body;
             if (changed.length === 0) {
               body = `${marker}\n**Visual diff vs main:** no differences detected.\n<sub>Run: ${runUrl}</sub>`;
@@ -173,9 +193,17 @@ jobs:
               });
               const art = data.artifacts.find((a) => a.name === 'visual-diff-report');
               const url = art ? `${runUrl}/artifacts/${art.id}` : runUrl;
-              body = `${marker}\n**Visual diff vs main:** ${changed.length} snapshot(s) differ: ${changed.map((c) => `\`${c}\``).join(', ')}\n\nDownload the [diff report](${url}) for actual/expected/diff images.\n<sub>Run: ${runUrl}</sub>`;
+              body = `${marker}\n**Visual diff vs main:** ${changed.length} snapshot(s) differ: ${changed.map((c) => `\`${c}\``).join(', ')}\n\n`;
+              if (process.env.PUBLISHED === 'success') {
+                const base = `https://raw.githubusercontent.com/${owner}/${repo}/ci-visual-diffs/pr-${issue_number}`;
+                body += '| | expected (main) | actual (PR) | diff |\n|---|---|---|---|\n';
+                body += changed.map((c) =>
+                  `| \`${c}\` | ![](${base}/${c}-expected.png) | ![](${base}/${c}-actual.png) | ![](${base}/${c}-diff.png) |`
+                ).join('\n');
+                body += '\n\n';
+              }
+              body += `Full report: [visual-diff-report](${url}).\n<sub>Run: ${runUrl}</sub>`;
             }
-            const issue_number = context.issue.number;
             const { data: comments } = await github.rest.issues.listComments({
               owner, repo, issue_number, per_page: 100,
             });

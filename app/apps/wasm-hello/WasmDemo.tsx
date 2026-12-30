@@ -17,12 +17,13 @@ export default function WasmDemo() {
     const load = async () => {
       try {
         const res = await fetch("/wasm/hello.wasm");
+        // Consume the body before checking status - an abandoned body
+        // keeps the request in-flight and hangs networkidle/keepalive.
+        const bytes = await res.arrayBuffer();
         if (!res.ok) {
           throw new Error("hello.wasm not built - run npm run build:wasm");
         }
-        const { instance } = await WebAssembly.instantiate(
-          await res.arrayBuffer(),
-        );
+        const { instance } = await WebAssembly.instantiate(bytes);
         const { add, hello_ptr, hello_len, memory } =
           instance.exports as unknown as WasmExports;
         const text = new TextDecoder().decode(

@@ -43,11 +43,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           lfs: true
+          # Check out the PR head branch (not the merge commit) so the
+          # auto-commit of new baselines lands on the feature branch.
+          ref: ${{ github.head_ref }}
 
       - name: Build pinned Playwright image
         run: docker build -f Dockerfile.test -t russ-site-visual .
 
       - name: Run visual tests
+        # missing: write baselines for new snapshots and pass; still
+        # fail on any diff against an existing baseline.
         if: ${{ !inputs.update-snapshots }}
         run: |
           mkdir -p playwright-report test-results
@@ -55,7 +60,26 @@ jobs:
             -v "$PWD/tests:/work/tests" \
             -v "$PWD/playwright-report:/work/playwright-report" \
             -v "$PWD/test-results:/work/test-results" \
-            russ-site-visual
+            russ-site-visual --update-snapshots=missing
+
+      - name: Commit newly baselined snapshots
+        # Runs even when the tests step failed, so new baselines land
+        # on the branch regardless. Same-repo PRs only - fork tokens
+        # are read-only. Bot pushes don't retrigger CI.
+        if: >-
+          ${{ always() && !inputs.update-snapshots &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if ! git ls-files --others --exclude-standard tests/visual/pages.spec.ts-snapshots | grep -q .; then
+            echo "no new baselines"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/visual/pages.spec.ts-snapshots
+          git commit -m "Add missing -linux.png visual baselines"
+          git push origin "HEAD:refs/heads/${{ github.head_ref }}"
 
       - name: Regenerate -linux.png baselines
         if: ${{ inputs.update-snapshots }}
@@ -68,7 +92,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add tests/visual/pages.spec.ts-snapshots
           git diff --cached --quiet || git commit -m "Regenerate -linux.png visual baselines"
-          git push
+          git push origin "HEAD:${{ github.ref }}"
 
       - name: Upload Playwright report on failure
         if: failure()

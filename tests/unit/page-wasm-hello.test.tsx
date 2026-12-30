@@ -64,7 +64,10 @@ describe("WasmDemo", () => {
   it("shows an error when the wasm file is not built", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false })),
+      vi.fn(async () => ({
+        ok: false,
+        arrayBuffer: async () => new ArrayBuffer(0),
+      })),
     );
     render(<WasmDemo />);
     expect(
@@ -109,7 +112,10 @@ describe("wasm-hello page", () => {
   it("renders the heading and back link", () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false })),
+      vi.fn(async () => ({
+        ok: false,
+        arrayBuffer: async () => new ArrayBuffer(0),
+      })),
     );
     render(<WasmHelloPage />);
     expect(

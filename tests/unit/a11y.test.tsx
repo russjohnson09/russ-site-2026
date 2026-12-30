@@ -41,7 +41,10 @@ describe("accessibility", () => {
   it("wasm-hello page has no violations", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => ({ ok: false })),
+      vi.fn(async () => ({
+        ok: false,
+        arrayBuffer: async () => new ArrayBuffer(0),
+      })),
     );
     const { container } = render(<WasmHelloPage />);
     await expectNoA11yViolations(container);

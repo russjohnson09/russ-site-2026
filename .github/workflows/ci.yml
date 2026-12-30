@@ -20,6 +20,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Single required status check: fails unless every needed job actually
+  # succeeded (skipped/cancelled/failed all block). Renaming or skipping a
+  # needed job breaks this gate rather than silently un-gating merges -
+  # the names in needs: are load-bearing.
+  gate:
+    if: always()
+    needs: [unit, visual]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required checks passed
+        run: |
+          results='${{ toJSON(needs.*.result) }}'
+          echo "required check results: $results"
+          test "$(echo "$results" | jq 'all(. == "success")')" = "true"
+
   unit:
     runs-on: ubuntu-latest
     steps:

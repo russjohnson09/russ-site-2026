@@ -158,7 +158,12 @@ jobs:
           git fetch origin main --depth=1
           git checkout FETCH_HEAD -- tests/visual/pages.spec.ts-snapshots
           # Remove baselines that don't exist on main (new pages) so
-          # they report as diffs rather than comparing against themselves.
+          # they report as diffs rather than comparing against
+          # themselves. Tracked files need explicit rm; untracked are
+          # covered by git clean.
+          git ls-files tests/visual/pages.spec.ts-snapshots | while read -r f; do
+            git cat-file -e "FETCH_HEAD:$f" 2>/dev/null || rm -f "$f"
+          done
           git clean -fdq tests/visual/pages.spec.ts-snapshots
           mkdir -p playwright-report test-results
           docker run --rm \

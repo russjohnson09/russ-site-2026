@@ -37,9 +37,21 @@ Requires the Docker daemon to be running. The image builds the app with
 
 The `visual` job in `.github/workflows/ci.yml` runs this same image on
 PRs and `main` pushes - `docker build` + `docker run`, no local setup.
-Without Docker locally, regenerate `-linux.png` baselines by running the
-`CI` workflow manually (`workflow_dispatch`) with `update-snapshots`
-checked: it commits the new baselines back to the branch.
+It runs with `--update-snapshots=missing`: snapshots without a
+`-linux.png` baseline are written and pass (the job commits them back
+to the PR branch), while diffs against existing baselines fail. So new
+pages need no manual baseline step; intentional changes to existing
+pages still use the manual regen below.
+
+Caveat: the auto-commit is authored by github-actions[bot], so the
+check run GitHub queues for that new head commit needs one-time
+maintainer approval (`action_required` -> "Approve and run" on the PR,
+or `gh api -X POST repos/{owner}/{repo}/actions/runs/{id}/approve`).
+
+To regenerate `-linux.png` baselines for intentionally-changed pages,
+run the `CI` workflow manually (`workflow_dispatch`) with
+`update-snapshots` checked: it commits the new baselines back to the
+branch. (Also needed when no local Docker is available.)
 
 On failure the job uploads `playwright-report/` (HTML report) plus
 `test-results/` (raw actual/expected/diff PNGs) as a run artifact and

@@ -41,6 +41,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 local
+# wasm build output (built by scripts/build-wasm.sh)
+/public/wasm/
+/wasm/**/target/
+
 # tests
 /coverage
 /test-results

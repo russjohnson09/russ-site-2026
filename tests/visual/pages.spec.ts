@@ -5,6 +5,7 @@ const PAGES = [
   ["resume", "/resume"],
   ["latex-test", "/latex-test"],
   ["login", "/login"],
+  ["wasm-hello", "/apps/wasm-hello"],
 ] as const;
 
 for (const [name, path] of PAGES) {

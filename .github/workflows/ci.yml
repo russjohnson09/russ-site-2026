@@ -157,6 +157,9 @@ jobs:
         run: |
           git fetch origin main --depth=1
           git checkout FETCH_HEAD -- tests/visual/pages.spec.ts-snapshots
+          # Remove baselines that don't exist on main (new pages) so
+          # they report as diffs rather than comparing against themselves.
+          git clean -fdq tests/visual/pages.spec.ts-snapshots
           mkdir -p playwright-report test-results
           docker run --rm \
             -v "$PWD/tests:/work/tests" \

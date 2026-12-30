@@ -44,3 +44,9 @@ checked: it commits the new baselines back to the branch.
 On failure the job uploads `playwright-report/` (HTML report) plus
 `test-results/` (raw actual/expected/diff PNGs) as a run artifact and
 comments a direct download link on the PR.
+
+A second job, `visual-diff`, is informational only (always green): it
+restores `main`'s baselines, reruns the same image, and comments which
+snapshots differ - i.e. exactly what the merge will change visually -
+with an artifact link. Intentional visual changes show up there even
+after the branch's own baselines are regenerated.

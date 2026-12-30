@@ -41,6 +41,6 @@ Without Docker locally, regenerate `-linux.png` baselines by running the
 `CI` workflow manually (`workflow_dispatch`) with `update-snapshots`
 checked: it commits the new baselines back to the branch.
 
-On failure the job uploads `playwright-report/` (actual/expected/diff
-images per snapshot) as a run artifact and comments a direct download
-link on the PR.
+On failure the job uploads `playwright-report/` (HTML report) plus
+`test-results/` (raw actual/expected/diff PNGs) as a run artifact and
+comments a direct download link on the PR.

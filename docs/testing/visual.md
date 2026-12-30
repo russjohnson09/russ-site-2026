@@ -43,6 +43,11 @@ to the PR branch), while diffs against existing baselines fail. So new
 pages need no manual baseline step; intentional changes to existing
 pages still use the manual regen below.
 
+Caveat: the auto-commit is authored by github-actions[bot], so the
+check run GitHub queues for that new head commit needs one-time
+maintainer approval (`action_required` -> "Approve and run" on the PR,
+or `gh api -X POST repos/{owner}/{repo}/actions/runs/{id}/approve`).
+
 To regenerate `-linux.png` baselines for intentionally-changed pages,
 run the `CI` workflow manually (`workflow_dispatch`) with
 `update-snapshots` checked: it commits the new baselines back to the

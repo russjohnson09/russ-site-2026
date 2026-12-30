@@ -150,22 +150,26 @@ jobs:
             test-results/
           retention-days: 7
 
-      - name: Publish diff images for inline review
+      - name: Publish report to GitHub Pages
         id: publish
         if: steps.diff.outcome == 'failure'
         continue-on-error: true
         env:
           PR: ${{ github.event.pull_request.number }}
         run: |
+          out=/tmp/diffsite && rm -rf "$out" && mkdir -p "$out"
+          cp -r playwright-report "$out/report" 2>/dev/null || true
+          mkdir -p "$out/images"
+          cp test-results/pages-*/*.png "$out/images/" 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git reset --hard HEAD
-          git fetch origin ci-visual-diffs && git checkout ci-visual-diffs || git checkout -b ci-visual-diffs
-          rm -rf "pr-$PR" && mkdir -p "pr-$PR"
-          cp test-results/pages-*/*.png "pr-$PR/" 2>/dev/null || true
-          git add "pr-$PR"
-          git commit -m "Visual diffs for pr-$PR"
-          git push origin HEAD:ci-visual-diffs
+          git fetch origin gh-pages && git checkout gh-pages
+          rm -rf "pr-$PR"
+          mkdir -p "pr-$PR" && cp -r "$out/." "pr-$PR/"
+          git add "pr-$PR" .nojekyll
+          git commit -m "Diff report for pr-$PR"
+          git push origin HEAD:gh-pages
 
       - name: Comment diff summary on PR
         if: always()
@@ -193,16 +197,17 @@ jobs:
               });
               const art = data.artifacts.find((a) => a.name === 'visual-diff-report');
               const url = art ? `${runUrl}/artifacts/${art.id}` : runUrl;
+              const pages = `https://${owner}.github.io/${repo}/pr-${issue_number}`;
               body = `${marker}\n**Visual diff vs main:** ${changed.length} snapshot(s) differ: ${changed.map((c) => `\`${c}\``).join(', ')}\n\n`;
               if (process.env.PUBLISHED === 'success') {
-                const base = `https://raw.githubusercontent.com/${owner}/${repo}/ci-visual-diffs/pr-${issue_number}`;
+                const base = `${pages}/images`;
                 body += '| | expected (main) | actual (PR) | diff |\n|---|---|---|---|\n';
                 body += changed.map((c) =>
                   `| \`${c}\` | ![](${base}/${c}-expected.png) | ![](${base}/${c}-actual.png) | ![](${base}/${c}-diff.png) |`
                 ).join('\n');
-                body += '\n\n';
+                body += `\n\n[Open the interactive diff report](${pages}/report/)`;
               }
-              body += `Full report: [visual-diff-report](${url}).\n<sub>Run: ${runUrl}</sub>`;
+              body += `\n\nFull artifact: [visual-diff-report](${url}).\n<sub>Run: ${runUrl}</sub>`;
             }
             const { data: comments } = await github.rest.issues.listComments({
               owner, repo, issue_number, per_page: 100,

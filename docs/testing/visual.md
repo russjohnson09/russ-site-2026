@@ -47,6 +47,12 @@ comments a direct download link on the PR.
 
 A second job, `visual-diff`, is informational only (always green): it
 restores `main`'s baselines, reruns the same image, and comments which
-snapshots differ - i.e. exactly what the merge will change visually -
-with an artifact link. Intentional visual changes show up there even
-after the branch's own baselines are regenerated.
+snapshots differ - i.e. exactly what the merge will change visually.
+Intentional visual changes show up there even after the branch's own
+baselines are regenerated.
+
+Reports publish to GitHub Pages at
+`https://russjohnson09.github.io/russ-site-2026/pr-<n>/` (`report/` for
+the interactive viewer, `images/` for raw PNGs) - the PR comment embeds
+the images inline and links the report. Expect ~1 min of Pages deploy
+lag before links resolve. The raw artifact upload remains as a fallback.

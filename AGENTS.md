@@ -19,6 +19,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Git flow
 
 - `main` is the only long-lived branch - always releasable.
+- **Never commit to `main` unless explicitly told to.** If on `main`, check out a new feature branch before committing. If already on a feature branch, stay on it - do not create another.
+- Commit and push often on the feature branch.
 - Work happens on short-lived feature branches off `main`; open a PR when green.
 - **All merges into `main` are squash merges** - one commit per feature, no merge bubbles.
 - Delete the feature branch after the squash merge; new work starts a fresh branch off the updated `main`.

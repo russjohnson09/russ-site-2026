@@ -4,6 +4,10 @@ export default defineConfig({
   testDir: "tests/visual",
   fullyParallel: true,
   retries: 0,
+  reporter: [
+    ["list"],
+    ["html", { open: "never" }],
+  ],
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
   },
